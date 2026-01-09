@@ -1,22 +1,26 @@
 # LexChatPy
 
-A Python-based agentic chatbot for UK legal research, powered by the i.ai LEX API and Ollama. This project is a python test implementation of [lexchat](https://github.com/delphium226/lexchat).
-
-## Features
-
-- **Agentic Architecture**: Uses a manager-worker pattern where a manager agent delegates research tasks to a specialized worker agent
-- **UK Legal Research**: Access to UK legislation and case law via the LEX API
-- **Flexible LLM Support**: Works with both local Ollama models and Ollama Cloud
-- **Interactive UI**: Built with Streamlit for an intuitive chat interface
-- **Tool-Augmented**: Worker agent uses specialized tools to query legislation and case law
-
-## Prerequisites
-
-- Python 3.8+
-- [Ollama](https://ollama.ai) installed locally, OR an Ollama Cloud account
-- Internet connection for LEX API access
+A Python-based agentic chatbot for UK legal research, powered by the i.ai LEX API and Ollama. This project is a python test implementation of [lexchat](https://github.com/delphium226/lexchat), credit to the original developer.
 
 ## Setup
+
+### Option 1: Docker Dev Container (Recommended)
+
+This project includes a `.devcontainer` configuration for easy setup:
+
+1. **Open in VS Code**
+   - Install the "Dev Containers" extension
+   - Open the project folder
+   - Click "Reopen in Container" when prompted (or use Command Palette: "Dev Containers: Reopen in Container")
+
+2. **Configure environment variables**
+   ```bash
+   cp .env.example .env
+   ```
+   
+   Edit `.env` with your Ollama Cloud credentials (see below)
+
+### Option 2: Local Setup
 
 1. **Clone the repository**
    ```bash
