@@ -1,0 +1,28 @@
+{
+    "name": "lexchatpy",
+    "build": {
+        "dockerfile": "Dockerfile",
+        "context": "..",
+        "args": {
+            // This variant will now be used by the Dockerfile
+            "VARIANT": "3.12-slim"
+        }
+    },
+    "settings": {
+        "terminal.integrated.defaultProfile.linux": "bash"
+    },
+    "extensions": [
+        "ms-python.python",
+        "ms-python.vscode-pylance",
+        "ms-toolsai.jupyter"
+    ],
+    "remoteUser": "root",
+
+    "forwardPorts": [8501],
+
+    "workspaceFolder": "/app",
+    "mounts": [
+        "source=${localWorkspaceFolder}/,target=/app,type=bind,consistency=cached"
+    ],
+    "shutdownAction": "stopContainer"
+}
