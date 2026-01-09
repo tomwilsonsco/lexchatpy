@@ -1,6 +1,6 @@
 # LexChatPy
 
-A Python-based agentic chatbot for UK legal research, powered by the i.ai LEX API and Ollama. This project is a python test implementation of [lexchat](https://github.com/delphium226/lexchat), credit to the original developer.
+A test python implementation of [lexchat](https://github.com/delphium226/lexchat). Python-based agentic chatbot for UK legal research, powered by the [i.ai LEX API](https://lex.lab.i.ai.gov.uk/) and [Ollama](https://ollama.com/). 
 
 ## Setup
 
