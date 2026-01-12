@@ -9,12 +9,9 @@
     },
     "settings": {
         "terminal.integrated.defaultProfile.linux": "bash",
-        // 1. Force VS Code to use the global container Python, not a local venv
         "python.defaultInterpreterPath": "/usr/local/bin/python",
-        // 2. Help Pylance find code in your app root
         "python.analysis.extraPaths": ["/app"]
     },
-    // 3. Install Git and Common Utils so GitHub works
     "features": {
         "ghcr.io/devcontainers/features/common-utils:2": {
             "installZsh": "false",
