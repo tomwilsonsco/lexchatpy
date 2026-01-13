@@ -13,8 +13,6 @@ def initialize_session_state():
         st.session_state.messages = []
     if "model" not in st.session_state:
         st.session_state.model = "gpt-oss:120b-cloud"
-    if "legal_research_mode" not in st.session_state:
-        st.session_state.legal_research_mode = True
     if "use_tools" not in st.session_state:
         st.session_state.use_tools = True
 
@@ -103,11 +101,7 @@ def main():
                 response = client.chat(
                     model=st.session_state.model,
                     messages=messages_payload,
-                    tools=(
-                        tools.MANAGER_TOOLS
-                        if st.session_state.legal_research_mode
-                        else None
-                    ),
+                    tools=tools.MANAGER_TOOLS
                 )
 
                 # check for manager tool calls (delegation)
