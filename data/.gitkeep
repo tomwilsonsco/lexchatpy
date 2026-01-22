@@ -1,0 +1,5 @@
+# Data Directory
+
+This directory contains:
+- `mlflow.db` - SQLite database for MLflow tracking (gitignored)
+- `trace_dump.json` - Exported trace data for analysis (gitignored)
