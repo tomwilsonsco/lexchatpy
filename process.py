@@ -3,6 +3,12 @@ from typing import List
 import mlflow
 import time
 import sys
+import argparse
+import logging
+
+# suppress INFO logs from mlflow
+logging.getLogger("alembic").setLevel(logging.WARNING)
+logging.getLogger("mlflow").setLevel(logging.WARNING)
 
 from src.config.settings import (
     MANAGER_SYSTEM_PROMPT,
@@ -16,7 +22,7 @@ from src.agents.client import get_ollama_client
 
 # MLflow setup
 mlflow.set_tracking_uri(MLFLOW_TRACKING_URI)
-mlflow.set_experiment("Legal_Bot_Dev")
+mlflow.set_experiment("Legal_Chatbot_Dev")
 
 TEST_QUERIES = [
     # "What does section 6 of the Data Protection Act say?",
@@ -244,10 +250,37 @@ def run_systematic_tests(queries: List[str] = None, models: List[str] = None):
 
 
 if __name__ == "__main__":
-    import sys
+    # Format model choices for better display
+    model_choices_str = ", ".join(ALLOWED_MODELS)
+    
+    parser = argparse.ArgumentParser(
+        description="Legal Bot - Manager and Worker Agent System",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument(
+        "--interactive",
+        action="store_true",
+        help="Run in interactive session mode",
+    )
+    parser.add_argument(
+        "--model",
+        type=str,
+        default="gpt-oss:120b-cloud",
+        choices=ALLOWED_MODELS + ["all"],
+        metavar="MODEL",
+        help=f"""LLM model to use (default: gpt-oss:120b-cloud)
+Available models:
+    {model_choices_str}
+    all (to test all models)""",
+    )
 
-    if len(sys.argv) > 1 and sys.argv[1] == "--interactive":
-        run_interactive_session()
+    args = parser.parse_args()
+
+    if args.interactive:
+        run_interactive_session(model=args.model)
     else:
         # run systematic tests
-        run_systematic_tests()
+        if args.model == "all":
+            run_systematic_tests()
+        else:
+            run_systematic_tests(models=[args.model])
