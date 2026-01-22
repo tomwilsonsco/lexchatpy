@@ -1,8 +1,9 @@
 import ollama
 import json
-import streamlit as st
+from typing import Optional, Callable, List, Dict, Any
 from config import OLLAMA_HOST, OLLAMA_API_KEY, WORKER_SYSTEM_PROMPT
 from tools import WORKER_TOOLS, execute_lex_tool
+import mlflow
 
 
 def get_ollama_client() -> ollama.Client:
@@ -12,59 +13,82 @@ def get_ollama_client() -> ollama.Client:
     return ollama.Client(host=OLLAMA_HOST, **client_kwargs)
 
 
-def run_worker_agent(query: str, model: str) -> str:
-    """
-    Runs the Worker Agent loop.
-    """
+@mlflow.trace(name="Worker_Think", span_type="llm")
+def call_llm(client: ollama.Client, model: str, messages: List[Dict[str, Any]]) -> Any:
+    """Make a single LLM call with the given messages."""
+    return client.chat(model=model, messages=messages, tools=WORKER_TOOLS)
+
+
+def process_tool_calls(
+    tool_calls: List[Any],
+    messages: List[Dict[str, Any]],
+    status_callback: Optional[Callable[[str, str], None]],
+) -> None:
+    """Execute all tool calls and append results to messages."""
+    for tool in tool_calls:
+        function_name = tool.function.name
+        try:
+            args = tool.function.arguments
+            # arguments might come as a dict or json string depending on library version
+            if isinstance(args, str):
+                args = json.loads(args)
+        except Exception:
+            args = {}
+
+        # execute the tool
+        tool_result = execute_lex_tool(function_name, args)
+
+        # call status callback if provided (for UI updates)
+        if status_callback:
+            truncated_result = (
+                tool_result[:500] + "..." if len(tool_result) > 500 else tool_result
+            )
+            status_callback(function_name, truncated_result)
+
+        # append tool result to history
+        messages.append(
+            {
+                "role": "tool",
+                "content": tool_result,
+            }
+        )
+
+
+@mlflow.trace(name="run_worker_agent", span_type="agent")
+def run_worker_agent(
+    query: str, model: str, status_callback: Optional[Callable[[str, str], None]] = None
+) -> tuple[str, int]:
+
     client = get_ollama_client()
 
-    # seed the worker conversation with its system prompt
     messages = [
         {"role": "system", "content": WORKER_SYSTEM_PROMPT},
         {"role": "user", "content": query},
     ]
 
-    # limit iterations to prevent infinite loops
     max_turns = 5
+    llm_call_count = 0
 
-    for _ in range(max_turns):
-        # call model with worker tools
-        response = client.chat(model=model, messages=messages, tools=WORKER_TOOLS)
+    parent_span = mlflow.get_current_active_span()
 
-        # track the assistant turn so the loop has context
-        messages.append(response.message)
+    for i, _ in enumerate(range(max_turns)):
 
-        # check if the worker wants to use tools
-        if not response.message.tool_calls:
-            # no tool calls? we have the final answer.
-            return response.message.content
+        with mlflow.start_span(name=f"Turn_{i+1}"):
 
-        # execute all tool calls
-        for tool in response.message.tool_calls:
-            function_name = tool.function.name
-            try:
-                args = tool.function.arguments
-                # arguments might come as a dict or json string depending on library version
-                if isinstance(args, str):
-                    args = json.loads(args)
-            except Exception:
-                args = {}
+            response = call_llm(client, model, messages)
+            llm_call_count += 1
 
-            # execute the tool and show limited status output
-            with st.status(
-                f"Worker: executing {function_name}...", expanded=False
-            ) as status:
-                tool_result = execute_lex_tool(function_name, args)
-                status.write(
-                    tool_result[:500] + "..." if len(tool_result) > 500 else tool_result
-                )
+            messages.append(response.message)
 
-            # append tool result to history
-            messages.append(
-                {
-                    "role": "tool",
-                    "content": tool_result,
-                }
-            )
+            if not response.message.tool_calls:
+                if parent_span:
+                    parent_span.set_attribute("total_turns", llm_call_count)
+                return response.message.content, llm_call_count
 
-    return "Worker Agent timed out or failed to reach a conclusion."
+
+            process_tool_calls(response.message.tool_calls, messages, status_callback)
+
+    if parent_span:
+        parent_span.set_attribute("status", "timeout")
+
+    return "Worker Agent timed out or failed to reach a conclusion.", llm_call_count
