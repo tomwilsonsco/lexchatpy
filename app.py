@@ -101,7 +101,7 @@ def main():
                 response = client.chat(
                     model=st.session_state.model,
                     messages=messages_payload,
-                    tools=tools.MANAGER_TOOLS
+                    tools=tools.MANAGER_TOOLS,
                 )
 
                 # check for manager tool calls (delegation)
@@ -121,7 +121,7 @@ def main():
                                 expanded=True,
                             ) as status:
                                 # worker agent step
-                                worker_result = agents.run_worker_agent(
+                                worker_result, _ = agents.run_worker_agent(
                                     query, st.session_state.model
                                 )
                                 status.update(
