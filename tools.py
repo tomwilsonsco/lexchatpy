@@ -2,6 +2,7 @@ import httpx
 import json
 from typing import Dict
 from config import LEX_API_URL
+import mlflow
 
 # tool definitions
 MANAGER_TOOLS = [
@@ -10,6 +11,7 @@ MANAGER_TOOLS = [
         "function": {
             "name": "delegate_research",
             "description": "Delegate complex UK legal research queries (legislation, case law, or legal concepts) to a specialized research agent",
+            # "description": "Delegates a legal query to the research agent. Pass the user's query or the key legal topic exactly as requested, without adding specific years or citations unless the user provided them.",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -95,9 +97,14 @@ WORKER_TOOLS = [
 ]
 
 
+@mlflow.trace(name="Lex_API_Call", span_type="tool")
 def execute_lex_tool(name: str, args: Dict) -> str:
     """Route worker tool calls to the Lex API."""
     try:
+        current_span = mlflow.get_current_active_span()
+        if current_span and "query" in args:
+            current_span.set_attribute("search_query", args["query"])
+
         if name == "search_legislation":
             payload = {
                 "query": args.get("query"),
@@ -117,7 +124,10 @@ def execute_lex_tool(name: str, args: Dict) -> str:
                 return json.dumps(response.json())
 
         elif name == "get_legislation_text":
-            payload = {"legislation_id": args.get("legislation_id")}
+            leg_id = args.get("legislation_id")
+            if leg_id and "legislation.gov.uk/" in leg_id:
+                leg_id = leg_id.split("legislation.gov.uk/id")[-1]
+            payload = {"legislation_id": leg_id}
             with httpx.Client(timeout=30.0) as client:
                 response = client.post(f"{LEX_API_URL}/legislation/text", json=payload)
                 response.raise_for_status()
