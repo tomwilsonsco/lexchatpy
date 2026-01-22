@@ -1,10 +1,20 @@
-# Byte-compiled / optimized / DLL files
+
 __pycache__/
 *.py[codz]
 *$py.class
 
 # C extensions
 *.so
+
+# Data directory
+data/mlflow.db
+data/mlflow.db-shm
+data/mlflow.db-wal
+data/*.json
+!data/.gitkeep
+
+# MLflow
+mlruns/
 
 # Distribution / packaging
 .Python
