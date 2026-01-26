@@ -64,8 +64,6 @@ def process_turn(user_input: str, messages: list, model: str, client):
 
     messages.append({"role": "user", "content": user_input})
 
-    messages.append({"role": "user", "content": user_input})
-
     try:
         with mlflow.start_span(name="Manager_Triage") as span:
             response = traced_llm_call(
